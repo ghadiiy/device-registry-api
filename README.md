@@ -128,7 +128,7 @@ Test Results:
 
 The Postman collection is available in the `postman` folder
 
-It contains 5 API requests for testing device operations and error responses
+It contains 6 API requests for testing device operations and error responses
 
 ## Data Persistence
 
