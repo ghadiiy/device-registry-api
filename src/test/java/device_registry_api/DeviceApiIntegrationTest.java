@@ -13,6 +13,9 @@ import device_registry_api.repository.DeviceRepository;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -42,8 +45,26 @@ class DeviceApiIntegrationTest {
                 """;
 
         mockMvc.perform(post("/api/devices")
+                        .with(user("admin").roles("ADMIN"))
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(request))
                 .andExpect(status().isCreated());
+    }
+    @Test
+    void viewerCannotCreateDevice() throws Exception {
+
+        mockMvc.perform(post("/api/devices")
+                        .with(user("viewer").roles("VIEWER"))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                        {
+                            "deviceId": "TEST-002",
+                            "deviceName": "Test Camera",
+                            "deviceType": "CAMERA"
+                        }
+                        """))
+                .andExpect(status().isForbidden());
     }
 }
