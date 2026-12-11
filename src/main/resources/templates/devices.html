@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Device Registry</title>
+    <meta name="_csrf" th:content="${_csrf.token}">
+    <meta name="_csrf_header" th:content="${_csrf.headerName}">
+</head>
+
+<body>
+
+<h1>Device Registry</h1>
+<form th:action="@{/logout}" method="post">
+    <button type="submit">Logout</button>
+</form>
+<h2>Registered Devices</h2>
+
+<p id="status">Loading devices...</p>
+
+<table>
+    <thead>
+    <tr>
+        <th>Device Identifier</th>
+        <th>Device Name</th>
+        <th>Device Type</th>
+    </tr>
+    </thead>
+    <tbody id="device-list">
+    </tbody>
+</table>
+<div th:if="${isAdmin}">
+
+<h2>Register Device</h2>
+
+<form id="device-form">
+    <input id="deviceId" placeholder="Device Identifier" required>
+    <input id="deviceName" placeholder="Device Name" required>
+
+    <select id="deviceType">
+        <option value="RFID">RFID</option>
+        <option value="IO">IO</option>
+        <option value="CAMERA">CAMERA</option>
+    </select>
+
+    <button type="submit">Register</button>
+</form>
+
+<p id="form-message"></p>
+</div>
+<script>
+    async function loadDevices() {
+        const status = document.getElementById("status");
+        const list = document.getElementById("device-list");
+
+        status.textContent = "Loading devices...";
+        list.innerHTML = "";
+
+        try {
+            const response = await fetch('/api/devices');
+            if (!response.ok) throw new Error();
+
+            const devices = await response.json();
+
+            status.textContent = devices.length ? "" : "No devices registered";
+
+            for (const device of devices) {
+                const row = list.insertRow();
+                row.insertCell().textContent = device.deviceId;
+                row.insertCell().textContent = device.deviceName;
+                row.insertCell().textContent = device.deviceType;
+            }
+        } catch {
+            status.textContent = "Error loading devices";
+        }
+    }
+
+    loadDevices();
+
+    const form = document.getElementById("device-form");
+
+    if (form) form.onsubmit = async (e) => {
+        e.preventDefault();
+
+        const response = await fetch('/api/devices', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                [document.querySelector('meta[name="_csrf_header"]').content]:
+                document.querySelector('meta[name="_csrf"]').content
+            },
+            body: JSON.stringify({
+                deviceId: document.getElementById("deviceId").value,
+                deviceName: document.getElementById("deviceName").value,
+                deviceType: document.getElementById("deviceType").value
+            })
+        });
+
+        if (response.status === 201) {
+            document.getElementById("form-message").textContent = "";
+            form.reset();
+            loadDevices();
+        } else if (response.status === 400) {
+            const error = await response.json();
+            document.getElementById("form-message").textContent = error.deviceName;
+        } else if (response.status === 409) {
+            document.getElementById("form-message").textContent = await response.text();
+        }
+    };
+
+</script>
+
+</body>
+</html>
